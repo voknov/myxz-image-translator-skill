@@ -12,7 +12,7 @@
 
 ### 为什么选择妙言小智？
 *   **完美还原排版**：采用前沿的 OCR 识别与图像后期修补技术，翻译后文字完美嵌入原图位置，保持原有的字体风格、颜色与排版美感。
-*   **极致 VK 管理体验**：遵循“一次输入，永久有效”原则。VK 密钥由系统配置统一管理，Agent 会自动读取，无需用户在每次对话中重复输入。
+*   **VK 一次配置**：在系统终端录入一次 VK，之后在同一电脑、同一账户下运行时会自动读取。
 *   **强大的批量处理**：支持单个 URL、本地单张图片，甚至整个产品素材文件夹的递归处理，极速完成整店素材本地化。
 *   **预览与反馈直观**：任务完成后提供结构化报告，支持直接在对话框渲染翻译后的预览图（resultUrl），并同步保存至本地。
 *   **缓存加速机制**：内置智能缓存，相同素材重复翻译不消耗 API 额度，大幅提升响应速度。
@@ -23,23 +23,26 @@
 
 本 Skill 适用于 **OpenClaw**、**WorkBuddy**、**Codex** 等支持标准 Agent Skills 的环境。
 
-### 1. 环境依赖
-确保你的系统中已安装 **Node.js v20+**。
-```bash
-git clone https://github.com/pictechai/myxz-image-translator-skill.git
-cd myxz-image-translator-skill
-npm install
-```
-### 2. Agent安装
-```bash
-帮我安装妙言小智的图片翻译skill https://github.com/pictechai/myxz-image-translator-skill.git
+### WorkBuddy 首次配置 VK
+
+准备好 **Node.js 20+**。在 WorkBuddy 打开「专家·技能·连接器」→「技能」→「添加技能」→「上传技能」，导入完整的技能目录或 ZIP。已安装新版的用户可以直接检查 VK。 [WorkBuddy 技能安装说明](https://www.workbuddy.cn/docs/workbuddy/From-Beginner-to-Expert-Guide/Function-Description/Skills-Market)
+
+1. 在 WorkBuddy 说“检查妙言小智图片翻译的 VK”。已配置时会直接返回 `ready`；需要配置时会给出含实际安装路径的命令。
+2. 获取 VK 后，在自己的系统终端运行该命令，按提示粘贴 VK 并回车。输入不会显示。 [妙言小智 VK 获取入口](https://www.pictech.cc/newpictech/skills/openclaw-image-translation-skill)
+3. 回到 WorkBuddy 发起翻译。想先验证配置，可以再次说“检查妙言小智图片翻译的 VK”。
+
+也可以在完整技能目录打开终端，直接运行以下命令。仅在 `check-vk` 报缺少 VK 时运行 `setup-vk`。检查和录入均可离线完成，无需安装 npm 依赖。
+
+```shell
+node scripts/myxz.mjs check-vk
+node scripts/myxz.mjs setup-vk
 ```
 
-### 3. 获取并配置 VK (API Key)
-本 Skill 必须使用 VK 密钥进行鉴权。
-1.  **获取密钥**：前往 [妙言小智官网申请 VK 密钥](https://www.pictech.cc/newpictech/skills/openclaw-image-translation-skill)。
-2.  **配置密钥**：在 Skill 的设置项（或 `config.vk`）中填写一次即可。
-    *   *注：Agent 严禁在每次任务中索要 VK，系统会自动按 `config.vk > params.vk > process.env` 的优先级读取。*
+`setup-vk` 把密钥保存在当前账户的 `~/.pictech/myxz-image-translator/vk` 本地文件中。重装或更新技能后，同一账户仍能读取该配置。已管理凭证的环境也可向技能运行进程注入 `MYXZ_IMAGE_TRANSLATOR_VK`，它优先于本地文件。平台直接调用 `index.js` 时可优先注入 `config.vk`，原有 `vk` 参数仍兼容内部测试。请在自己的终端录入 VK，避免将其复制到聊天或写入项目文件。
+
+### 翻译依赖
+
+首次翻译提示缺少依赖时，从完整技能目录运行 `npm install --no-audit --no-fund`。源码可通过 `git clone https://github.com/pictechai/myxz-image-translator-skill.git` 获取。
 
 ---
 
@@ -61,7 +64,7 @@ npm install
 | 参数 | 必填 | 类型 | 说明 |
 | :--- | :--- | :--- | :--- |
 | `input` | **是** | String | 支持：本地文件路径、图片 URL、或文件夹路径（批量处理） |
-| `sourceLanguage` | 否 | String | 默认：`中文`。支持：`中文`、`繁体中文`、`English`、`Japanese` |
+| `sourceLanguage` | 否 | String | 默认 `中文`，也支持 `繁体中文`、`英文`、`日语` 等 |
 | `targetLanguage` | 否 | String | 默认：`英文`。支持：英、日、韩、法、德、西、泰、俄等 19 种主流语种 |
 | `saveDir` | 否 | String | 默认路径：`./myxz-result/Translations` |
 
@@ -94,7 +97,7 @@ npm install
 *   **API 加密**：后端服务由 `https://stableai.com.cn` 提供，所有传输均通过 HTTPS 加密。
 *   **数据脱敏**：API Key (VK) 严禁出现在任何日志或返回体中。
 *   **隐私保护**：图片仅用于实时 AI 推理服务，不做持久化存储。
-*   **本地安全**：VK 密钥及翻译记录保存在用户本地磁盘，安全性由本地环境保障。
+*   **本地配置**：终端录入的 VK 以文本保存于当前账户目录，macOS 和 Linux 上由脚本以仅当前用户可读写的权限创建。
 
 ---
 

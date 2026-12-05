@@ -12,6 +12,7 @@ import FormData from 'form-data';
 import axios from 'axios';
 import { initDB, dbOps } from './database.js';
 import { utils } from './utils.js';
+import { resolveVK } from './vk.js';
 
 // 妙言小智的 skill 地址，stableai.com.cn 是妙言小智的 API 域名
 const API_BASE = 'https://stableai.com.cn/myxz/skill/imagetranslate';
@@ -185,12 +186,12 @@ export default async function run(params = {}) {
 
     const mainProductNotranslateType = mainImageProtection ? 1 : 0;
 
-    const activeVK = params.config?.vk || params.vk;
+    const { vk: activeVK, status: vkStatus, message: vkMessage } = await resolveVK(params);
     if (!activeVK) {
         return {
             success: false,
-            status: 'missing_api_key',
-            message: '缺少 API Key (VK)，请在插件配置中输入。',
+            status: vkStatus,
+            message: vkMessage,
             counts: {
                 total: 0,
                 success: 0,
@@ -201,7 +202,7 @@ export default async function run(params = {}) {
                 {
                     input: null,
                     fileName: '',
-                    error: '缺少 API Key (VK)'
+                    error: vkMessage
                 }
             ]
         };

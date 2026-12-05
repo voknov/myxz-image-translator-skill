@@ -10,12 +10,10 @@
       "vk": {
         "type": "string",
         "title": "API 密钥 (VK)",
-        "description": "在 https://www.pictech.cc/newpictech/skills/openclaw-image-translation-skill 获取 VK，只需填写一次"
+        "description": "可选，已有 VK 可继续使用，留空时使用官网网页登录授权"
       }
     },
-    "required": [
-      "vk"
-    ]
+    "required": []
   },
   "params": [
     {

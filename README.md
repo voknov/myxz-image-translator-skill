@@ -12,7 +12,7 @@
 
 ### 为什么选择妙言小智？
 *   **完美还原排版**：采用前沿的 OCR 识别与图像后期修补技术，翻译后文字完美嵌入原图位置，保持原有的字体风格、颜色与排版美感。
-*   **VK 一次配置**：在系统终端录入一次 VK，之后在同一电脑、同一账户下运行时会自动读取。
+*   **官网授权**：在妙言小智官网登录并确认后，Agent 自动保存原有 VK，之后在同一运行环境中自动读取。
 *   **强大的批量处理**：支持单个 URL、本地单张图片，甚至整个产品素材文件夹的递归处理，极速完成整店素材本地化。
 *   **预览与反馈直观**：任务完成后提供结构化报告，支持直接在对话框渲染翻译后的预览图（resultUrl），并同步保存至本地。
 *   **缓存加速机制**：内置智能缓存，相同素材重复翻译不消耗 API 额度，大幅提升响应速度。
@@ -27,18 +27,22 @@
 
 准备好 **Node.js 20+**。在 WorkBuddy 打开「专家·技能·连接器」→「技能」→「添加技能」→「上传技能」，导入完整的技能目录或 ZIP。已安装新版的用户可以直接检查 VK。 [WorkBuddy 技能安装说明](https://www.workbuddy.cn/docs/workbuddy/From-Beginner-to-Expert-Guide/Function-Description/Skills-Market)
 
-1. 在 WorkBuddy 说“检查妙言小智图片翻译的 VK”。已配置时会直接返回 `ready`；需要配置时会给出含实际安装路径的命令。
-2. 获取 VK 后，在自己的系统终端运行该命令，按提示粘贴 VK 并回车。输入不会显示。 [妙言小智 VK 获取入口](https://www.pictech.cc/newpictech/skills/openclaw-image-translation-skill)
-3. 回到 WorkBuddy 发起翻译。想先验证配置，可以再次说“检查妙言小智图片翻译的 VK”。
+1. 在 WorkBuddy 直接请它翻译。已有 VK 会立即用于翻译；首次使用时，Agent 会提供官网授权链接和核对码。也可以单独请 WorkBuddy 配置 VK。
+2. 登录妙言小智官网，核对页面显示的代码和账号，然后确认授权。
+3. 回到 WorkBuddy 说“已授权，继续”。Agent 会自动领取并保存 VK，并接着处理刚才的翻译任务。
 
-也可以在完整技能目录打开终端，直接运行以下命令。仅在 `check-vk` 报缺少 VK 时运行 `setup-vk`。检查和录入均可离线完成，无需安装 npm 依赖。
+用户可用 macOS 或 Windows 的浏览器打开授权链接。单独发起配置时，桌面 Agent 也可尝试打开默认浏览器。若官网授权不可用，本机 Agent 可以打开备用配置页，用户通过官网获取 VK 后在该页粘贴和保存。 [妙言小智 VK 管理页](https://www.pictech.cc/picts/usercenter?defaultView=skill_mgmt)
+
+Agent 在后台运行以下命令，检查和录入无需安装 npm 依赖。兼容已有交互式命令 `setup-vk`。
 
 ```shell
 node scripts/myxz.mjs check-vk
-node scripts/myxz.mjs setup-vk
+node scripts/myxz.mjs start-vk-authorization workbuddy
+node scripts/myxz.mjs complete-vk-authorization
+node scripts/myxz.mjs setup-vk-browser
 ```
 
-`setup-vk` 把密钥保存在当前账户的 `~/.pictech/myxz-image-translator/vk` 本地文件中。重装或更新技能后，同一账户仍能读取该配置。已管理凭证的环境也可向技能运行进程注入 `MYXZ_IMAGE_TRANSLATOR_VK`，它优先于本地文件。平台直接调用 `index.js` 时可优先注入 `config.vk`，原有 `vk` 参数仍兼容内部测试。请在自己的终端录入 VK，避免将其复制到聊天或写入项目文件。
+官网授权和手动配置共用凭据文件。VOKWA 使用宿主提供的 `VOKWA_SKILL_DATA_DIR`，其他桌面环境继续读取当前账户的 `~/.pictech/myxz-image-translator/vk`。宿主也可通过私密设置注入 `MYXZ_IMAGE_TRANSLATOR_VK`，它优先于本地文件。平台直接调用 `index.js` 时可优先注入 `config.vk`，原有 `vk` 参数仍兼容内部测试。VK 的实际有效性由服务端在翻译时确认。
 
 ### 翻译依赖
 
@@ -97,7 +101,7 @@ node scripts/myxz.mjs setup-vk
 *   **API 加密**：后端服务由 `https://stableai.com.cn` 提供，所有传输均通过 HTTPS 加密。
 *   **数据脱敏**：API Key (VK) 严禁出现在任何日志或返回体中。
 *   **隐私保护**：图片仅用于实时 AI 推理服务，不做持久化存储。
-*   **本地配置**：终端录入的 VK 以文本保存于当前账户目录，macOS 和 Linux 上由脚本以仅当前用户可读写的权限创建。
+*   **本地配置**：持久化 VK 以文本保存，macOS 和 Linux 上由脚本以仅当前用户可读写的权限创建。
 
 ---
 

@@ -3,7 +3,12 @@ import { mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import path from 'node:path';
 
-export const vkConfigPath = path.join(homedir(), '.pictech', 'myxz-image-translator', 'vk');
+const hostedDataDir = process.env.VOKWA_SKILL_DATA_DIR;
+const vkConfigDir = hostedDataDir && path.isAbsolute(hostedDataDir)
+    ? hostedDataDir
+    : path.join(homedir(), '.pictech', 'myxz-image-translator');
+export const vkConfigPath = path.join(vkConfigDir, 'vk');
+export const vkManagementUrl = 'https://www.pictech.cc/picts/usercenter?defaultView=skill_mgmt';
 
 export async function resolveVK(params = {}) {
     const candidates = [
@@ -32,17 +37,21 @@ export async function resolveVK(params = {}) {
 
     return {
         status: 'missing_api_key',
-        message: '未配置妙言小智 VK。请用系统终端运行此技能目录中的 node scripts/myxz.mjs setup-vk，按提示粘贴 VK。'
+        message: '未配置妙言小智 VK。请让 Agent 打开本机 VK 配置页。'
     };
 }
 
-export async function saveVK(vk) {
-    await mkdir(path.dirname(vkConfigPath), { recursive: true, mode: 0o700 });
-    const temporaryPath = `${vkConfigPath}.${randomUUID()}.tmp`;
+export async function writePrivateFile(filePath, contents) {
+    await mkdir(path.dirname(filePath), { recursive: true, mode: 0o700 });
+    const temporaryPath = `${filePath}.${randomUUID()}.tmp`;
     try {
-        await writeFile(temporaryPath, `${vk}\n`, { flag: 'wx', mode: 0o600 });
-        await rename(temporaryPath, vkConfigPath);
+        await writeFile(temporaryPath, contents, { flag: 'wx', mode: 0o600 });
+        await rename(temporaryPath, filePath);
     } finally {
         await rm(temporaryPath, { force: true }).catch(() => {});
     }
+}
+
+export function saveVK(vk) {
+    return writePrivateFile(vkConfigPath, `${vk}\n`);
 }

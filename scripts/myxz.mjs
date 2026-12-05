@@ -1,9 +1,9 @@
 import { createInterface } from 'node:readline';
 import { Writable } from 'node:stream';
 import { parseArgs } from 'node:util';
-import { resolveVK, saveVK, vkConfigPath } from '../vk.js';
-
-const vkSignupUrl = 'https://www.pictech.cc/newpictech/skills/openclaw-image-translation-skill';
+import { resolveVK, saveVK, vkConfigPath, vkManagementUrl } from '../vk.js';
+import { startBrowserVKSetup } from './vk-browser.mjs';
+import { cancelVKAuthorization, completeVKAuthorization, ensureTranslationVK, startVKAuthorization } from './vk-authorization.mjs';
 
 function printResult(result) {
     process.exitCode = result.success ? 0 : 1;
@@ -15,7 +15,23 @@ async function checkVK() {
     if (credential.vk) {
         return { success: true, status: 'ready', source: credential.source, configPath: vkConfigPath };
     }
-    return { success: false, ...credential, configPath: vkConfigPath, vkSignupUrl };
+    return { success: false, ...credential, configPath: vkConfigPath, vkSignupUrl: vkManagementUrl };
+}
+
+async function setupVKInBrowser() {
+    if (process.env.MYXZ_IMAGE_TRANSLATOR_VK?.trim()) {
+        return {
+            success: false,
+            status: 'vk_managed_by_environment',
+            message: '当前运行环境通过 MYXZ_IMAGE_TRANSLATOR_VK 提供 VK。要更换，请在宿主的私密设置中更新该变量。'
+        };
+    }
+
+    try {
+        return await startBrowserVKSetup();
+    } catch {
+        return { success: false, status: 'vk_setup_unavailable', message: '当前运行环境无法启动本机 VK 配置页。' };
+    }
 }
 
 function readHiddenVK() {
@@ -67,6 +83,7 @@ async function translate(args) {
             args,
             options: {
                 input: { type: 'string', multiple: true },
+                client: { type: 'string' },
                 source: { type: 'string' },
                 target: { type: 'string' },
                 'protect-main-image': { type: 'boolean' },
@@ -80,9 +97,9 @@ async function translate(args) {
         return { success: false, status: 'invalid_params', message: '请用 --input 指定图片、目录或图片 URL。' };
     }
 
-    const credential = await resolveVK();
+    const credential = await ensureTranslationVK({ clientType: values.client });
     if (!credential.vk) {
-        return { success: false, ...credential, configPath: vkConfigPath, vkSignupUrl };
+        return { success: false, ...credential, configPath: vkConfigPath, vkSignupUrl: vkManagementUrl };
     }
 
     let run;
@@ -107,12 +124,20 @@ const [command, ...commandArgs] = process.argv.slice(2);
 try {
     if (command === 'check-vk' && commandArgs.length === 0) {
         printResult(await checkVK());
+    } else if (command === 'start-vk-authorization' && commandArgs.length <= 1) {
+        printResult(await startVKAuthorization(commandArgs[0]));
+    } else if (command === 'complete-vk-authorization' && commandArgs.length === 0) {
+        printResult(await completeVKAuthorization());
+    } else if (command === 'cancel-vk-authorization' && commandArgs.length === 0) {
+        printResult(await cancelVKAuthorization());
+    } else if (command === 'setup-vk-browser' && commandArgs.length === 0) {
+        printResult(await setupVKInBrowser());
     } else if (command === 'setup-vk' && commandArgs.length === 0) {
         printResult(await setupVK());
     } else if (command === 'translate') {
         printResult(await translate(commandArgs));
     } else {
-        printResult({ success: false, status: 'invalid_params', message: '可用命令：check-vk、setup-vk、translate --input <图片路径或 URL>。' });
+        printResult({ success: false, status: 'invalid_params', message: '可用命令：check-vk、start-vk-authorization、complete-vk-authorization、cancel-vk-authorization、setup-vk-browser、setup-vk、translate --input <图片路径或 URL>。' });
     }
 } catch (error) {
     const message = ['EACCES', 'EPERM'].includes(error.code)
